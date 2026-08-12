@@ -1,0 +1,26 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper function for admin check
+    function isAdmin() {
+      return request.auth != null && (
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+        request.auth.token.email == 'raju123@gmail.com'
+      );
+    }
+
+    // Product Images Storage Rules
+    match /products/{productId}/{fileName} {
+      // Public read access for saree product images
+      allow read: if true;
+      
+      // Admin write access with image content type & file size validation (< 10MB)
+      allow write: if isAdmin() && 
+        request.resource.contentType.matches('image/.*') &&
+        request.resource.size < 10 * 1024 * 1024;
+
+      allow delete: if isAdmin();
+    }
+  }
+}
